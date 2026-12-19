@@ -583,7 +583,10 @@ for (;;) {
     x0 = (dst_slow.x + va_adp[ADP_DXO]);
     x1 = (s1_slow.x + va_adp[ADP_SXO]);
     sim_debug (DBG_ROP, gpx_dev, "Fill line %d from %d to %d\n", (dst_slow.y + dy), x0, x1);
-    va_line_init (&dst_fast, (x1 - x0), 0, dst_slow.pix);
+    /* Both edges are filled: VWS fills the desktop from x0 to the pixel
+       left of a window's frame (x1), and the frame starts at x1 + 1. With
+       x1 left out, closing a menu left a 1-pixel line of it at the frame. */
+    va_line_init (&dst_fast, (x1 >= x0) ? (x1 - x0 + 1) : (x1 - x0 - 1), 0, dst_slow.pix);
 
     for (;;) {
         if (cmd & 0x1000) {                             /* source 2 enabled? */
@@ -644,7 +647,7 @@ for (;;) {
             va_adp[ADP_STAT] |= ADPSTAT_CL;
             clip = TRUE;
             }
-        else if ((dst_slow.x + dst_fast.x + dx) > va_adp[ADP_CXMX]) {
+        else if ((dst_slow.x + dst_fast.x + dx) >= va_adp[ADP_CXMX]) {
             va_adp[ADP_STAT] |= ADPSTAT_CR;
             clip = TRUE;
             }
@@ -652,7 +655,7 @@ for (;;) {
             va_adp[ADP_STAT] |= ADPSTAT_CT;
             clip = TRUE;
             }
-        else if ((dst_slow.y + dst_fast.y + dy) > va_adp[ADP_CYMX]) {
+        else if ((dst_slow.y + dst_fast.y + dy) >= va_adp[ADP_CYMX]) {
             va_adp[ADP_STAT] |= ADPSTAT_CB;
             clip = TRUE;
             }
@@ -844,7 +847,7 @@ for (;;) {
         va_adp[ADP_STAT] |= ADPSTAT_CL;
         clip = TRUE;
         }
-    else if ((dst_slow.x + dst_fast.x + dx) > va_adp[ADP_CXMX]) {
+    else if ((dst_slow.x + dst_fast.x + dx) >= va_adp[ADP_CXMX]) {
         va_adp[ADP_STAT] |= ADPSTAT_CR;
         clip = TRUE;
         }
@@ -852,7 +855,7 @@ for (;;) {
         va_adp[ADP_STAT] |= ADPSTAT_CT;
         clip = TRUE;
         }
-    else if ((dst_slow.y + dst_fast.y + dy) > va_adp[ADP_CYMX]) {
+    else if ((dst_slow.y + dst_fast.y + dy) >= va_adp[ADP_CYMX]) {
         va_adp[ADP_STAT] |= ADPSTAT_CB;
         clip = TRUE;
         }
@@ -1739,19 +1742,19 @@ for (;;) {
             }
         }
     clip = FALSE;
-    if ((dst_fast.x + dx) < va_adp[ADP_CXMN]) {
+    if ((dst_slow.x + dst_fast.x + dx) < va_adp[ADP_CXMN]) {
         va_adp[ADP_STAT] |= ADPSTAT_CL;
         clip = TRUE;
         }
-    else if ((dst_fast.x + dx) > va_adp[ADP_CXMX]) {
+    else if ((dst_slow.x + dst_fast.x + dx) >= va_adp[ADP_CXMX]) {
         va_adp[ADP_STAT] |= ADPSTAT_CR;
         clip = TRUE;
         }
-    if ((dst_fast.y + dy) < va_adp[ADP_CYMN]) {
+    if ((dst_slow.y + dst_fast.y + dy) < va_adp[ADP_CYMN]) {
         va_adp[ADP_STAT] |= ADPSTAT_CT;
         clip = TRUE;
         }
-    else if ((dst_fast.y + dy) > va_adp[ADP_CYMX]) {
+    else if ((dst_slow.y + dst_fast.y + dy) >= va_adp[ADP_CYMX]) {
         va_adp[ADP_STAT] |= ADPSTAT_CB;
         clip = TRUE;
         }
