@@ -1584,9 +1584,15 @@ t_stat xq_process_xbdl(CTLR* xq)
         /* signal transmission complete */
         xq_csr_set_clr(xq, XQ_CSR_XI, 0);
 
-        /* now schedule "reading" of setup or loopback packet */
+        /* now schedule "reading" of setup or loopback packet: 400usecs on
+           real hardware, which is about 400 instructions of a 1 MIPS
+           processor. Counted in instructions, not in host time: on a fast
+           host 400usecs are many more instructions than a driver waits.
+           Ultrix-32 2.0's qeprobe waits DELAY(10000) for the receive
+           interrupt and returns; a later one finds no receive buffers
+           (panic: trap type 8 in qeread). */
         if (~xq->var->csr & XQ_CSR_RL)
-          sim_activate_after_abs(xq->unit+3, 400);  /* 400usecs on real hardware */
+          sim_activate_abs(xq->unit+3, 400);
 
       } else { /* not loopback */
 
