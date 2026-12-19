@@ -122,6 +122,9 @@ t_stat vs_rd (uint8 *c)
 {
 t_stat r;
 
+if ((vs_sndf.count == 0) && (vs_mode == VSXXX_INC) &&   /* line free and motion */
+    ((vs_x != 0) || (vs_y != 0)))                       /* kept while it was busy? */
+    vs_sendupd ();
 r = vs_get_fifo (&vs_sndf, c);
 if (r == SCPE_OK)
     sim_debug (DBG_SERIAL, &vs_dev, "mouse -> vax: 0x%02X\n", *c);
@@ -216,8 +219,8 @@ void vs_sendupd (void)
 uint8 b0, b1, b2;
 
 do {
-    if (vs_sndf.count == VS_BUF_LEN)                    /* fifo full? */
-        return;
+    if ((VS_BUF_LEN - vs_sndf.count) < 3)               /* no room for a report? */
+        return;                                         /* keep the motion for later */
     b0 = RPT_SYNC;
     b0 |= (((vs_x >  0) ? 1 : 0) << 4);                 /* sign bits */
     b0 |= (((vs_y >= 0) ? 0 : 1) << 3);
@@ -239,22 +242,36 @@ do {
     vs_put_fifo (&vs_sndf, b2);
     sim_debug (DBG_SERIAL, &vs_dev, "mouse motion queued for delivery: Motion:(%s%d,%s%d), Buttons:(%s,%s,%s) Remnant skipped:(%d,%d)\n",
                (b0 & 0x10) ? "s" : "", b1, (b0 & 0x08) ? "s" : "", b2, (b0 & 0x04) ? "L" : "l", (b0 & 0x02) ? "M" : "m", (b0 & 0x01) ? "R" : "r", vs_x, vs_y);
-    } while ((vs_x != 0) && (vs_y != 0));
-vs_x = vs_y = 0;
+    } while ((vs_x != 0) || (vs_y != 0));
 }
+
+/* The serial line takes a byte each poll (about 30 ms a report), and
+   motion comes faster than that. A report for each host event filled
+   the FIFO; a button press that came while it was full was dropped, and
+   its release then made the click vanish (VWS lost most clicks after a
+   pointer move). Like the real mouse, motion now adds up until the line
+   is free, and a button change always gets a report of its own, after
+   the motion that came before it. */
 
 void vs_event (SIM_MOUSE_EVENT *ev)
 {
-if ((ev->x_rel == 0) && (ev->y_rel == 0) &&
-    (vs_l == ev->b1_state) && (vs_m == ev->b2_state) && (vs_r == ev->b3_state))
+t_bool btn = (vs_l != ev->b1_state) || (vs_m != ev->b2_state) || (vs_r != ev->b3_state);
+
+if ((ev->x_rel == 0) && (ev->y_rel == 0) && !btn)
     return;
 vs_x += ev->x_rel;
 vs_y += ev->y_rel;
-vs_l = ev->b1_state;
-vs_m = ev->b2_state;
-vs_r = ev->b3_state;
-if (vs_mode == VSXXX_INC)
-    vs_sendupd ();
+if (btn) {
+    if ((vs_mode == VSXXX_INC) && ((vs_x != 0) || (vs_y != 0)))
+        vs_sendupd ();                                  /* the motion, old buttons */
+    vs_l = ev->b1_state;
+    vs_m = ev->b2_state;
+    vs_r = ev->b3_state;
+    if (vs_mode == VSXXX_INC)
+        vs_sendupd ();                                  /* then the new buttons */
+    }
+else if ((vs_mode == VSXXX_INC) && (vs_sndf.count == 0))
+    vs_sendupd ();                                      /* line free: send now */
 }
 
 const char *vs_description (DEVICE *dptr)
