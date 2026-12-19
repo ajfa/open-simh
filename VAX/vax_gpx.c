@@ -1591,13 +1591,22 @@ if (va_adp[ADP_CMD1] & 0x800) {                         /* source 1 enabled? */
             va_line_init (&s1_slow, 0, (va_adp[ADP_SSDY] < 0) ? -sl : sl, pix);
             }
         else {
-            if ((va_adp[ADP_FSDX] < 0) && (va_adp[ADP_FDX] > 0))
-                va_line_init (&s1_fast, -va_adp[ADP_FDX], 0, pix);
+            /* The dest vectors give the length; the source runs in the
+               direction of its own DX and DY (when they are not 0). VWS
+               draws an image bottom up (dest DY < 0) from rows that it
+               put off screen top down (source DY > 0): with the dest's
+               direction the source ran into the rows above the image,
+               and DOODLE's tool icons came out blank. */
+            int32 fl = abs (va_adp[ADP_FDX]);
+            int32 sl = abs (va_adp[ADP_SDY]);
+
+            if (va_adp[ADP_FSDX] != 0)
+                va_line_init (&s1_fast, (va_adp[ADP_FSDX] < 0) ? -fl : fl, 0, pix);
             else
                 va_line_init (&s1_fast, va_adp[ADP_FDX], 0, pix);
 
-            if ((va_adp[ADP_SSDY] < 0) && (va_adp[ADP_SDY] > 0))
-                va_line_init (&s1_slow, 0, -va_adp[ADP_SDY], pix);
+            if (va_adp[ADP_SSDY] != 0)
+                va_line_init (&s1_slow, 0, (va_adp[ADP_SSDY] < 0) ? -sl : sl, pix);
             else
                 va_line_init (&s1_slow, 0, va_adp[ADP_SDY], pix);
             }
