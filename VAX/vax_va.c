@@ -1110,6 +1110,10 @@ ua2681_reset (&va_uart);                                /* reset DUART */
 va_adp_reset (dptr);
 
 va_dga_fifo_clr ();
+va_dga_csr = 0;                                         /* a reset stops the DGA and its */
+va_dga_int = 0;                                         /* interrupts: after VMS, BOOT CPU */
+va_dga_addr = 0;                                        /* stopped in the ROM with ?24 UNXINT */
+va_dga_count = 0;
 va_mcsr = 0;
 va_rdbk = 0;
 va_dla = 0;

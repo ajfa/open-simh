@@ -1864,6 +1864,8 @@ t_stat va_adp_reset (DEVICE *dptr)
 {
 gpx_dev = dptr;
 va_fifo_clr ();
+va_adp[ADP_REQ] = 0;                                    /* no requests, no interrupts */
+va_adp[ADP_INT] = 0;
 va_adp[ADP_STAT] |= 0x3FFF;
 va_ucs = 0;
 va_scs = 0;
