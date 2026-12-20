@@ -288,6 +288,7 @@ const char *va_description (DEVICE *dptr);
 void va_dlist (void);
 
 extern int32 eval_int (void);
+extern int32 mapen;                                     /* map enable (vax_cpu.c) */
 
 /* GPX data structures
 
@@ -1025,7 +1026,15 @@ for (ln = 0; ln < VA_YSIZE; ln++) {
 if (updated)                                            /* video updated? */
     vid_refresh ();                                     /* put to screen */
 
-sim_activate (uptr, tmxr_poll);                         /* reactivate */
+/*
+ * The console ROM's GPX driver (copied to RAM, run with memory        *
+ * management off) waits for the scroll service bit for a fixed count  *
+ * of about 130000 instructions. tmxr_poll is several times that on a  *
+ * fast host, so every wait timed out and the ROM stopped drawing      *
+ * after BOOT (Ultrix and VMS boots hung with no output). Use a fixed  *
+ * poll while the CPU runs unmapped (console ROM and boot loaders).    */
+
+sim_activate (uptr, mapen ? tmxr_poll : 20000);         /* reactivate */
 if ((c = sim_poll_kbd ()) < SCPE_KFLAG)                 /* no char or error? */
     return c;
 return SCPE_OK;
