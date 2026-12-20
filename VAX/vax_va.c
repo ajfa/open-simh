@@ -327,7 +327,8 @@ if (rg == 0) {
         sim_activate_abs (&va_unit[0], ADDR_IS_ROM (fault_PC) ? 20000 : tmxr_poll);
     else
         sim_cancel (&va_unit[0]);
-    va_addr = ((uint32)data) << QDMAWIDTH;
+    va_addr = ((uint32)(data & 0x3F)) << QDMAWIDTH;     /* Qbus has 22 address lines: *
+                                                        * Ultrix 2.2 writes 0x303F  */
     }
 sim_debug (DBG_REG, &va_dev, "va_wr: %d, %X from PC %08X\n", rg, data, fault_PC);
 return SCPE_OK;
